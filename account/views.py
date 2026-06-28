@@ -8,6 +8,7 @@ from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.permissions import IsAuthenticated
 from django.contrib.auth import login as auth_login
+from django.contrib.auth import logout as auth_logout
 
 from django.shortcuts import render,get_object_or_404, redirect
 
@@ -139,7 +140,43 @@ class UserLoginView(APIView):
                 'error': str(e)
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     
+# class userLogoutView(APIView):
+#    def get(self, request, format=None):
+#     user = request.user
+#     auth_logout(request)
+#     return Response({
+#                 'success': True,
+#                 'message': 'User is Logged Out',
+#                 'data': {
+#                     'id': user.id,
+#                     'email': user.email,
+#                     'name': user.name,
+#                     # 'username': user.username,
+#                     # 'first_name': user.first_name,
+#                     # 'last_name': user.last_name,
+#                     # 'is_active': user.is_active,
+#                     # 'is_staff': user.is_staff,
+#                     # 'date_joined': user.date_joined,
+#                     # 'last_login': user.last_login
+#                 }
+#             }, status=status.HTTP_200_OK)
+        
+    
+class LogoutView(APIView):
+    permission_classes = [IsAuthenticated]
 
+    def post(self, request):
+        try:
+            refresh_token = request.data["refresh"]
+            token = RefreshToken(refresh_token)
+            token.blacklist()
+            return Response({
+                'success': True,
+                'message': 'Logged out',
+            }, status=status.HTTP_205_RESET_CONTENT)
+        except Exception:
+            return Response(status=status.HTTP_400_BAD_REQUEST)
+   
 class UserProfileView(APIView):
   renderer_classes = [UserRenderer]
   permission_classes = [IsAuthenticated]
@@ -184,13 +221,34 @@ class UserProfileView(APIView):
   
   
 class UserChangePasswordView(APIView):
-  renderer_classes = [UserRenderer]
-  permission_classes = [IsAuthenticated]
-  def post(self, request, format=None):
-    serializer = UserChangePasswordSerializer(data=request.data, context={'user':request.user})
-    serializer.is_valid(raise_exception=True)
-    return Response({'msg':'Password Changed Successfully'}, status=status.HTTP_200_OK)
-
+    """
+    API view for changing user password
+    """
+    permission_classes = [IsAuthenticated]
+    
+    def post(self, request, format=None):
+        # ✅ Pass user to serializer context
+        serializer = UserChangePasswordSerializer(
+            data=request.data,
+            context={'user': request.user}
+        )
+        
+        if serializer.is_valid():
+            # ✅ Save the new password
+            user = serializer.save()
+            return Response({
+                'success': True,
+                'message': 'Password changed successfully',
+                'data': {
+                    'email': user.email,
+                    'last_login': user.last_login
+                }
+            }, status=status.HTTP_200_OK)
+        return Response({
+            'success': False,
+            'message': 'Password change failed',
+            'errors': serializer.errors
+        }, status=status.HTTP_400_BAD_REQUEST)
   
 class SendPasswordResetEmailView(APIView):
   renderer_classes = [UserRenderer]
@@ -205,3 +263,6 @@ class UserPasswordResetView(APIView):
     serializer = UserPasswordResetSerializer(data=request.data, context={'uid':uid, 'token':token})
     serializer.is_valid(raise_exception=True)
     return Response({'msg':'Password Reset Successfully'}, status=status.HTTP_200_OK)
+
+
+

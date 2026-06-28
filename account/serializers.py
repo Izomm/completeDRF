@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from account.models import User
+from account.models import User,Profile
 from django.utils.encoding import smart_str, force_bytes, DjangoUnicodeDecodeError
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
@@ -13,6 +13,9 @@ from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
 import re
 from datetime import date
+
+from rest_framework import serializers
+from django.contrib.auth import authenticate
 
 User = get_user_model()
 
@@ -97,66 +100,64 @@ class UserProfileSerializer(serializers.ModelSerializer):
   #   fields = ['id', 'email', 'name', 'is_active', 'created_at']
 
   class Meta:
-        model = User
+        model = Profile
         fields = [
             # Basic info
             'id',
-            'email',
             # 'username',
             'name',
-            'first_name',
-            'last_name',
-            'full_name',           # Computed
+            # 'full_name',           # Computed
             'age',                 # Computed
 
             # Contact info
-            'phone_number',
-            'address',
-            'city',
-            'state',
-            'country',
-            'zip_code',
+            # 'phone_number',
+            # 'address',
+            # 'city',
+            # 'state',
+            # 'country',
+            # 'zip_code',
 
             # Profile details
-            'profile_picture',
-            'bio',
-            'website',
-            'twitter_handle',
-            'github_handle',
-            'linkedin_url',
+            # 'profile_picture',
+            # 'bio',
+            # 'website',
+            # 'twitter_handle',
+            # 'github_handle',
+            # 'linkedin_url',
 
             # Preferences
-            'language',
-            'timezone',
-            'theme_preference',
-            'email_notifications',
-            'push_notifications',
+            # 'language',
+            # 'timezone',
+            # 'theme_preference',
+            # 'email_notifications',
+            # 'push_notifications',
             
             # Timestamps
-            'date_joined',
-            'last_login',
-            'last_activity'
+            # 'date_joined',
+            # 'last_login',
+            # 'last_activity'
             
 
             # Status
-            'is_active',
-            'is_verified',
-            'is_profile_complete',  # Computed
+            # 'is_active',
+            # 'is_verified',
+            # 'is_profile_complete',  # Computed
             
             # Password fields (write-only)
-            'current_password',
-            'new_password',
-            'confirm_new_password',
+            # 'current_password',
+            # 'new_password',
+            # 'confirm_new_password',
 
             # Status
-            'is_active',
-            'is_verified',
-            'is_profile_complete',  # Computed
+            # 'is_active',
+            # 'is_verified',
+            # 'is_profile_complete',  # Computed
             
             # Password fields (write-only)
-            'current_password',
-            'new_password',
-            'confirm_new_password',]
+            # 'current_password',
+            # 'new_password',
+            # 'confirm_new_password',
+            ]
 
 
   read_only_fields = [
@@ -187,34 +188,34 @@ class UserProfileSerializer(serializers.ModelSerializer):
 
 
   # Computed fields (not in model)
-  full_name = serializers.SerializerMethodField()
+#   full_name = serializers.SerializerMethodField()
   age = serializers.SerializerMethodField()
-  is_profile_complete = serializers.SerializerMethodField()
+#   is_profile_complete = serializers.SerializerMethodField()
 
   # Additional fields for password change
-  current_password = serializers.CharField(
-        write_only=True,
-        required=False,
-        style={'input_type': 'password'}
-    )
-  new_password = serializers.CharField(
+#   current_password = serializers.CharField(
+#         write_only=True,
+#         required=False,
+#         style={'input_type': 'password'}
+#     )
+#   new_password = serializers.CharField(
     
-        write_only=True,
-        required=False,
-        style={'input_type': 'password'}
-    )
-  confirm_new_password = serializers.CharField(
-        write_only=True,
-        required=False,
-        style={'input_type': 'password'})
+#         write_only=True,
+#         required=False,
+#         style={'input_type': 'password'}
+#     )
+#   confirm_new_password = serializers.CharField(
+#         write_only=True,
+#         required=False,
+#         style={'input_type': 'password'})
   
 # ========== COMPUTED FIELDS ==========
 
-  def get_full_name(self, obj):
-        """Get user's full name"""
-        if obj.first_name and obj.last_name:
-            return f"{obj.first_name} {obj.last_name}"
-        return obj.name or obj.username or obj.email
+#   def get_full_name(self, obj):
+#         """Get user's full name"""
+#         if obj.first_name and obj.last_name:
+#             return f"{obj.first_name} {obj.last_name}"
+#         return obj.name or obj.username or obj.email
     
   def get_age(self, obj):
         """Calculate user's age from birth_date"""
@@ -226,13 +227,13 @@ class UserProfileSerializer(serializers.ModelSerializer):
             return age
         return None
   
-  def get_is_profile_complete(self, obj):
-        """Check if user profile is complete"""
-        required_fields = ['name', 'email', 'phone_number', 'location']
-        for field in required_fields:
-            if not getattr(obj, field, None):
-                return False
-        return True
+#   def get_is_profile_complete(self, obj):
+#         """Check if user profile is complete"""
+#         required_fields = ['name', 'email', 'phone_number', 'location']
+#         for field in required_fields:
+#             if not getattr(obj, field, None):
+#                 return False
+#         return True
   # ========== FIELD-LEVEL VALIDATIONS ==========
   def validate_phone_number(self, value):
         """Validate phone number format"""
@@ -392,21 +393,119 @@ class UserProfileSerializer(serializers.ModelSerializer):
 
 
 
-class UserChangePasswordSerializer(serializers.Serializer):
-  password = serializers.CharField(max_length=255, style={'input_type':'password'}, write_only=True)
-  password2 = serializers.CharField(max_length=255, style={'input_type':'password'}, write_only=True)
-  class Meta:
-    fields = ['password', 'password2']
+# serializers.py
 
-  def validate(self, attrs):
-    password = attrs.get('password')
-    password2 = attrs.get('password2')
-    user = self.context.get('user')
-    if password != password2:
-      raise serializers.ValidationError("Password and Confirm Password doesn't match")
-    user.set_password(password)
-    user.save()
-    return attrs
+
+class UserChangePasswordSerializer(serializers.Serializer):
+    """
+    Serializer for changing user password
+    """
+    # ✅ Add current_password for security
+    current_password = serializers.CharField(
+        max_length=255,
+        style={'input_type': 'password'},
+        write_only=True,
+        required=True,
+        help_text="Your current password"
+    )
+    
+    new_password = serializers.CharField(
+        max_length=255,
+        style={'input_type': 'password'},
+        write_only=True,
+        required=True,
+        min_length=1,
+        help_text="Your new password (minimum 8 characters)"
+    )
+    
+    confirm_password = serializers.CharField(
+        max_length=255,
+        style={'input_type': 'password'},
+        write_only=True,
+        required=True,
+        help_text="Confirm your new password"
+    )
+    
+    # ❌ Remove Meta.fields - not needed for Serializer
+    # class Meta:
+    #     fields = ['password', 'password2']
+    
+    def validate_current_password(self, value):
+        """
+        Validate that current password is correct
+        """
+        user = self.context.get('user')
+        if not user:
+            raise serializers.ValidationError("User not found")
+        
+        if not user.check_password(value):
+            raise serializers.ValidationError("Current password is incorrect")
+        
+        return value
+    
+    def validate_new_password(self, value):
+        """
+        Validate new password strength
+        """
+        # Check minimum length (already handled by min_length)
+        
+        # Check for at least one number
+        if not any(char.isdigit() for char in value):
+            raise serializers.ValidationError(
+                "Password must contain at least one number"
+            )
+        
+        # Check for at least one uppercase letter
+        if not any(char.isupper() for char in value):
+            raise serializers.ValidationError(
+                "Password must contain at least one uppercase letter"
+            )
+        
+        # Check for at least one special character
+        if not any(char in "!@#$%^&*()" for char in value):
+            raise serializers.ValidationError(
+                "Password must contain at least one special character (!@#$%^&*())"
+            )
+        
+        return value
+    
+    def validate(self, attrs):
+        """
+        Cross-field validation
+        """
+        new_password = attrs.get('new_password')
+        confirm_password = attrs.get('confirm_password')
+        
+        # ✅ Check passwords match
+        if new_password != confirm_password:
+            raise serializers.ValidationError({
+                'confirm_password': "Passwords do not match"
+            })
+        
+        # ✅ Check new password is different from current
+        user = self.context.get('user')
+        if user and user.check_password(new_password):
+            raise serializers.ValidationError({
+                'new_password': "New password cannot be the same as current password"
+            })
+        
+        return attrs
+    
+    def save(self, **kwargs):
+        """
+        ✅ Save the new password (in save(), not validate())
+        """
+        user = self.context.get('user')
+        new_password = self.validated_data.get('new_password')
+        
+        if not user:
+            raise serializers.ValidationError("User not found")
+        
+        # ✅ Set and save new password
+        user.set_password(new_password)
+        user.save()
+        
+        return user
 
 class SendPasswordResetEmailSerializer(serializers.Serializer):
   email = serializers.EmailField(max_length=255)

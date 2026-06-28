@@ -1,7 +1,7 @@
 # admin.py
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
-from .models import User
+from .models import User, Profile
 
 # @admin.register(User)
 # class CustomUserAdmin(UserAdmin):
@@ -32,3 +32,4 @@ from .models import User
    
 # ✅ Just register the model - NO custom admin needed
 admin.site.register(User)
+admin.site.register(Profile)

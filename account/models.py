@@ -98,12 +98,12 @@ class Profile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
     name = models.CharField(max_length=200)
     bio = models.TextField(blank=True)
-    profile_picture = models.ImageField(upload_to='profiles/', default=None)
+    profile_picture = models.ImageField(upload_to='profiles/', default=None, blank=True)
     location = models.CharField(max_length=100)
     phone_number = models.CharField(max_length=20)
     birth_date = models.DateField(null=True)
     website = models.URLField(blank=True)
-    interests = models.JSONField(default=list)
+    interests = models.JSONField(default=list, blank=True)
     # ... profile-specific fields
 
     def __str__(self):
